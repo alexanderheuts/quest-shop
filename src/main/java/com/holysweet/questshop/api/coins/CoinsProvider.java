@@ -8,6 +8,10 @@ public interface CoinsProvider {
 
     AccountRef handleFor(ServerPlayer player);
 
+    default boolean isTeam(ServerLevel level, AccountRef handle) {
+        return handle instanceof AccountRef.Team;
+    }
+
     int get(ServerLevel level, AccountRef handle);
 
     int set(ServerLevel level, AccountRef handle, int value);

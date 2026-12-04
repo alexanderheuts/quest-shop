@@ -33,12 +33,12 @@ public final class Net {
 
     @SubscribeEvent
     public static void register(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar reg = event.registrar(QuestShop.MODID).versioned("1");
+        final PayloadRegistrar reg = event.registrar(QuestShop.MODID).versioned("2");
 
         // S2C: balance cache (used by the UI)
         reg.playToClient(CoinsBalancePayload.TYPE, CoinsBalancePayload.CODEC, (payload, ctx) ->
                 ctx.enqueueWork(() -> {
-                    ClientCoins.set(payload.balance());
+                    ClientCoins.set(payload.balance(), payload.isTeam());
                     if (Minecraft.getInstance().screen instanceof ShopMenuScreen s) {
                         s.updateButtonState();
                     }
@@ -91,13 +91,13 @@ public final class Net {
 
     // ---------- public send helpers ----------
 
-    public static void sendBalance(ServerPlayer player, int balance) {
-        PacketDistributor.sendToPlayer(player, new CoinsBalancePayload(balance));
-    }
-
     public static void syncBalance(ServerPlayer player) {
-        int balance = CoinsService.get(player.serverLevel(), player);
-        sendBalance(player, balance);
+        var provider = CoinsService.provider();
+        var account = provider.handleFor(player);
+        var level = player.serverLevel();
+        int balance = provider.get(level, account);
+        boolean isTeam = provider.isTeam(level, account);
+        PacketDistributor.sendToPlayer(player, new CoinsBalancePayload(balance, isTeam));
     }
 
     public static void sendBuyResult(ServerPlayer player, BuyResultPayload.Code code) {

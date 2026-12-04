@@ -5,6 +5,7 @@ import com.holysweet.questshop.api.coins.AccountRef;
 import com.holysweet.questshop.api.coins.CoinsProvider;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.api.Team;
+import dev.ftb.mods.ftbteams.data.PartyTeam;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,6 +23,11 @@ public final class FTBTeamsCoinsProvider implements CoinsProvider {
     public AccountRef handleFor(ServerPlayer player) {
         Team team = teamForPlayerOrThrow(player);
         return new AccountRef.Team(team.getId());
+    }
+
+    @Override
+    public boolean isTeam(ServerLevel level, AccountRef handle) {
+        return normalizeToTeam(level, handle) instanceof PartyTeam;
     }
 
     @Override
