@@ -17,6 +17,8 @@
   "questshop.buy.failed": "Purchase failed",
   "questshop.buy.toast.detail": "Bought x%1$s %2$s (-%3$s coins)",
   "questshop.category.locked": "This category is locked.",
+  "questshop.category.collapsed": "%s, collapsed",
+  "questshop.category.expanded": "%s, expanded",
   "questshop.shop.coins": "Coins: %s",
   "questshop.shop.team_coins": "Team Coins: %s",
   "questshop.shop.open": "Open Quest Shop",

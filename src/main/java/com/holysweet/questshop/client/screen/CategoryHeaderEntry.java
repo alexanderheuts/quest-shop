@@ -11,9 +11,13 @@ public class CategoryHeaderEntry extends BaseShopListEntry {
     private final Minecraft mc = Minecraft.getInstance();
     private final ResourceLocation categoryId;
     private final Component title;
+    private final boolean collapsed;
+    private final Runnable toggle;
 
-    public CategoryHeaderEntry(ResourceLocation categoryId, String displayName) {
+    public CategoryHeaderEntry(ResourceLocation categoryId, String displayName, boolean collapsed, Runnable toggle) {
         this.categoryId = categoryId;
+        this.collapsed = collapsed;
+        this.toggle = toggle;
         // Use the JSON "display" name directly, or fall back to translated key / path
         if (displayName != null && !displayName.isBlank()) {
             this.title = Component.literal(displayName);
@@ -30,9 +34,8 @@ public class CategoryHeaderEntry extends BaseShopListEntry {
         return false;
     }
 
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        return false;
+    public void toggle() {
+        this.toggle.run();
     }
 
     @Override
@@ -44,7 +47,9 @@ public class CategoryHeaderEntry extends BaseShopListEntry {
         int textX = left + 8;
 
         // Show a lock indicator or dimmed color if locked
-        Component displayTitle = unlocked ? this.title : Component.literal("🔒 ").append(this.title);
+        Component displayTitle = Component.literal(this.collapsed ? "▶ " : "▼ ")
+                .append(unlocked ? "" : "🔒 ")
+                .append(this.title);
         int titleWidth = mc.font.width(displayTitle);
 
         int lineStart = textX + titleWidth + 6;
@@ -64,6 +69,7 @@ public class CategoryHeaderEntry extends BaseShopListEntry {
 
     @Override
     public @NotNull Component getNarration() {
-        return this.title;
+        return Component.translatable(this.collapsed ? "questshop.category.collapsed" : "questshop.category.expanded",
+                this.title);
     }
 }

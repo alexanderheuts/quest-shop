@@ -33,6 +33,7 @@ public class ShopMenuScreen extends AbstractContainerScreen<ShopMenu> {
     private static final int WIDTH = 248;
 
     private ShopList list;
+    private final Set<ResourceLocation> collapsedCategories = new HashSet<>();
 
     private Button buyButton;
     private boolean purchasePending = false;
@@ -57,7 +58,6 @@ public class ShopMenuScreen extends AbstractContainerScreen<ShopMenu> {
 
         this.list = new ShopList(Minecraft.getInstance(), innerWidth, (bottom - top), top, itemHeight);
         this.list.setX(innerX);
-        this.refreshEntries();
         this.addRenderableWidget(this.list);
 
         // Populate rows from the authoritative catalog (client copy is fine; server validates)
@@ -99,14 +99,25 @@ public class ShopMenuScreen extends AbstractContainerScreen<ShopMenu> {
         // 3. Flatten into entries with the header preceding each category group
         for (ResourceLocation catId : sortedCategories) {
             String displayName = ClientCategories.getDisplayName(catId);
-            rows.add(new CategoryHeaderEntry(catId, displayName));
+            boolean collapsed = this.collapsedCategories.contains(catId);
+            rows.add(new CategoryHeaderEntry(catId, displayName, collapsed, () -> toggleCategory(catId)));
 
-            for (ShopEntry item : grouped.get(catId)) {
-                rows.add(new ShopListEntry(item));
+            if (!collapsed) {
+                for (ShopEntry item : grouped.get(catId)) {
+                    rows.add(new ShopListEntry(item));
+                }
             }
         }
 
         this.list.setEntries(rows);
+        this.updateButtonState();
+    }
+
+    private void toggleCategory(ResourceLocation categoryId) {
+        if (!this.collapsedCategories.add(categoryId)) {
+            this.collapsedCategories.remove(categoryId);
+        }
+        this.refreshEntries();
     }
 
     /* ---------- Rendering ---------- */

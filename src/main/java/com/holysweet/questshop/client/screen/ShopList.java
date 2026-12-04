@@ -21,10 +21,20 @@ public class ShopList extends ObjectSelectionList<BaseShopListEntry> {
     }
 
     public void setEntries(List<BaseShopListEntry> entries) {
+        double scroll = this.getScrollAmount();
+        var oldSelection = this.getSelected();
+        this.setFocused(null);
         this.children().clear();
-        for (BaseShopListEntry e : entries) this.addEntry(e);
-        this.setScrollAmount(0);
-        this.setSelected(null);
+        ShopListEntry selection = null;
+        for (BaseShopListEntry entry : entries) {
+            this.addEntry(entry);
+            if (selection == null && oldSelection instanceof ShopListEntry oldItem
+                    && entry instanceof ShopListEntry item && item.data.equals(oldItem.data)) {
+                selection = item;
+            }
+        }
+        this.setScrollAmount(scroll);
+        this.setSelected(selection);
     }
 
     public void setOnSelectionChanged(@Nullable Runnable cb) {
@@ -116,6 +126,15 @@ public class ShopList extends ObjectSelectionList<BaseShopListEntry> {
                 if(this.pageScroll(mouseX, mouseY)) {
                     return true;
                 }
+            }
+        }
+        if (button == 0 && mouseX >= this.getRowLeft() && mouseX < this.getRowRight()
+                && mouseY >= this.getY() && mouseY < this.getBottom()) {
+            // Use the same row positions as renderItem, including its custom scroll offset.
+            int row = Mth.floor((mouseY - this.getY() + Mth.floor(this.getScrollAmount())) / this.itemHeight);
+            if (row < this.children().size() && this.children().get(row) instanceof CategoryHeaderEntry header) {
+                header.toggle();
+                return true;
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
