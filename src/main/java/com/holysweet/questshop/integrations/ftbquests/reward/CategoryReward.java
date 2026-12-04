@@ -124,12 +124,13 @@ public class CategoryReward extends Reward {
     // ---------------- claim (server) ----------------
 
     @Override
-    public void claim(ServerPlayer player, boolean notify) {
+    public boolean claim(ServerPlayer player, boolean notify) {
         Objects.requireNonNull(player, "player");
         if (!ShopCatalog.INSTANCE.categories().containsKey(category)) {
-            return; // ignore stale ids
+            return false;
         }
         CategoriesService.setUnlocked(player, category, unlock);
+        return true;
     }
 
     // ---------------- client-facing labels/icons ----------------

@@ -59,13 +59,15 @@ public class CoinsReward extends Reward {
     }
 
     // --- claim (server)
-    @Override public void claim(ServerPlayer player, boolean notify) {
+    @Override public boolean claim(ServerPlayer player, boolean notify) {
         var api = FTBTeamsAPI.api();
-        if (!api.isManagerLoaded()) return;
+        if (!api.isManagerLoaded()) return false;
         Optional<Team> teamOpt = api.getManager().getTeamForPlayer(player);
-        if (teamOpt.isPresent() && amount > 0) {
+        if (teamOpt.isEmpty()) return false;
+        if (amount > 0) {
             TeamCoins.add(teamOpt.get(), amount);
         }
+        return true;
     }
 
     // --- client-facing labels/icons (called client-side by FTBQ)
