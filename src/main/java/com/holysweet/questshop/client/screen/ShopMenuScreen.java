@@ -127,7 +127,7 @@ public class ShopMenuScreen extends AbstractContainerScreen<ShopMenu> {
         String balanceKey = ClientCoins.isTeam() ? "questshop.shop.team_coins" : "questshop.shop.coins";
         Component coins = Component.translatable(balanceKey, ClientCoins.get());
         int x = this.imageWidth - 8 - this.font.width(coins);
-        gg.drawString(this.font, coins, x, 6, 0xFFD966, false);
+        gg.drawString(this.font, coins, x, 6, ClientCoins.TEXT_COLOR, false);
     }
 
     @Override

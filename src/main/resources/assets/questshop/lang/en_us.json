@@ -19,6 +19,7 @@
   "questshop.category.locked": "This category is locked.",
   "questshop.shop.coins": "Coins: %s",
   "questshop.shop.team_coins": "Team Coins: %s",
+  "questshop.shop.open": "Open Quest Shop",
 
   "reward.questshop.coins.amount": "Amount",
   "reward.questshop.coins.title": "Coins: %s",

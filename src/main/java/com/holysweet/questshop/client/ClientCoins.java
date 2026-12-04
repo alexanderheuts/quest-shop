@@ -1,6 +1,8 @@
 package com.holysweet.questshop.client;
 
 public final class ClientCoins {
+    public static final int TEXT_COLOR = 0xFFD966;
+
     private static int BALANCE = 0;
     private static boolean isTeam;
 

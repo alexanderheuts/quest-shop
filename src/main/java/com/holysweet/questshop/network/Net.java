@@ -33,7 +33,15 @@ public final class Net {
 
     @SubscribeEvent
     public static void register(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar reg = event.registrar(QuestShop.MODID).versioned("2");
+        final PayloadRegistrar reg = event.registrar(QuestShop.MODID).versioned("3");
+
+        reg.playToServer(RequestCoinsBalancePayload.TYPE, RequestCoinsBalancePayload.CODEC, (payload, ctx) ->
+                ctx.enqueueWork(() -> {
+                    if (ctx.player() instanceof ServerPlayer player) {
+                        syncBalance(player);
+                    }
+                })
+        );
 
         // S2C: balance cache (used by the UI)
         reg.playToClient(CoinsBalancePayload.TYPE, CoinsBalancePayload.CODEC, (payload, ctx) ->
