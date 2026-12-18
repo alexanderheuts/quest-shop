@@ -3,16 +3,19 @@ package com.holysweet.questshop.network;
 import com.holysweet.questshop.QuestShop;
 import com.holysweet.questshop.api.ShopEntry;
 import com.holysweet.questshop.data.ShopCatalog;
+import com.holysweet.questshop.menu.ShopMenu;
 import com.holysweet.questshop.network.client.ClientPayloadHandlers;
 import com.holysweet.questshop.network.payload.*;
 import com.holysweet.questshop.service.CategoriesService;
 import com.holysweet.questshop.service.CoinsService;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -30,6 +33,12 @@ import java.util.function.Supplier;
 
 @EventBusSubscriber(modid = QuestShop.MODID)
 public final class Net {
+    private static final Component SHOP_TITLE = Component.literal("Quest Shop");
+    private static final SimpleMenuProvider SHOP_PROVIDER = new SimpleMenuProvider(
+            (windowId, inv, player) -> new ShopMenu(windowId),
+            SHOP_TITLE
+    );
+
     private Net() {}
 
     // ---------- registration ----------
@@ -65,6 +74,13 @@ public final class Net {
         registerClientbound(reg, BuyOkToastPayload.TYPE, BuyOkToastPayload.CODEC,
                 () -> ClientPayloadHandlers::handleBuyOkToast);
 
+        // C2S: open shop UI
+        reg.playToServer(OpenShopPayload.TYPE, OpenShopPayload.CODEC, (payload, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer player) {
+                openShop(player);
+            }
+        });
+
         // C2S: buy request
         reg.playToServer(BuyEntryPayload.TYPE, BuyEntryPayload.CODEC, (payload, ctx) ->
                 handleBuy(ctx.player(), payload)
@@ -89,6 +105,17 @@ public final class Net {
     }
 
     // ---------- public send helpers ----------
+
+    public static boolean openShop(ServerPlayer player) {
+        if (player.isRemoved() || !player.isAlive() || player.containerMenu instanceof ShopMenu) {
+            return false;
+        }
+        player.openMenu(SHOP_PROVIDER);
+        syncBalance(player);
+        sendShopData(player);
+        sendCategoriesSnapshot(player);
+        return true;
+    }
 
     public static void syncBalance(ServerPlayer player) {
         var provider = CoinsService.provider();

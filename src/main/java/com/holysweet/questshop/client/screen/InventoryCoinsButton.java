@@ -1,6 +1,7 @@
 package com.holysweet.questshop.client.screen;
 
 import com.holysweet.questshop.client.ClientCoins;
+import com.holysweet.questshop.client.ClientInit;
 import com.holysweet.questshop.item.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,10 +33,7 @@ public final class InventoryCoinsButton extends AbstractButton {
 
     @Override
     public void onPress() {
-        var connection = Minecraft.getInstance().getConnection();
-        if (connection != null) {
-            connection.sendCommand("hqs shop");
-        }
+        ClientInit.requestOpenShop();
     }
 
     @Override

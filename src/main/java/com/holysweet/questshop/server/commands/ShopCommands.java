@@ -5,7 +5,6 @@ import com.holysweet.questshop.api.ShopCategory;
 import com.holysweet.questshop.api.ShopEntry;
 import com.holysweet.questshop.api.categories.CategorySetting;
 import com.holysweet.questshop.data.ShopCatalog;
-import com.holysweet.questshop.menu.ShopMenu;
 import com.holysweet.questshop.network.Net;
 import com.holysweet.questshop.server.commands.util.CategoriesCommandUtil; // ← added
 import com.holysweet.questshop.service.CategoriesService;
@@ -20,7 +19,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.item.Item;
 
 import java.util.Comparator;
@@ -28,14 +26,6 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class ShopCommands {
-    private static final Component TITLE = Component.literal("Quest Shop");
-
-    /** Reusable menu provider for the shop UI. */
-    private static final SimpleMenuProvider SHOP_PROVIDER = new SimpleMenuProvider(
-            (windowId, inv, player) -> new ShopMenu(windowId),
-            TITLE
-    );
-
     private ShopCommands() {}
 
     /** Attach this subtree under your /hqs root. */
@@ -69,16 +59,7 @@ public final class ShopCommands {
     private static int openCommand(CommandContext<CommandSourceStack> ctx)
             throws CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();
-        return openFor(p);
-    }
-
-    /** Opens the shop menu and pushes balance + catalog to the client. */
-    private static int openFor(ServerPlayer player) {
-        player.openMenu(SHOP_PROVIDER);
-        Net.syncBalance(player);
-        Net.sendShopData(player);
-        Net.sendCategoriesSnapshot(player);
-        return 1;
+        return Net.openShop(p) ? 1 : 0;
     }
 
     // ---------------------- Listing helpers ----------------------

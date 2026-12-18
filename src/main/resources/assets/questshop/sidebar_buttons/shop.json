@@ -4,7 +4,7 @@
   ],
   "sort_index": 1000,
   "click": [
-    "command:/hqs shop"
+    "custom:questshop:open_shop"
   ],
   "required_mods": [
     "questshop"
