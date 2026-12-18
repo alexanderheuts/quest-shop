@@ -22,6 +22,11 @@ public final class ClientCategories {
         UNLOCKED   = Collections.unmodifiableSet(new LinkedHashSet<>(unlocked));
     }
 
+    public static void clear() {
+        CATEGORIES = Collections.emptyMap();
+        UNLOCKED   = Collections.emptySet();
+    }
+
     /** True if the category is effectively unlocked for the current player. */
     public static boolean isUnlocked(ResourceLocation categoryId) {
         return UNLOCKED.contains(categoryId);

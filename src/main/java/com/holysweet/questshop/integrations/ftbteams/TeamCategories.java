@@ -1,6 +1,7 @@
 package com.holysweet.questshop.integrations.ftbteams;
 
 import com.holysweet.questshop.api.categories.CategorySetting;
+import com.holysweet.questshop.network.Net;
 import dev.ftb.mods.ftbteams.api.Team;
 import dev.ftb.mods.ftbteams.api.event.PlayerJoinedPartyTeamEvent;
 import dev.ftb.mods.ftbteams.api.event.PlayerLeftPartyTeamEvent;
@@ -8,7 +9,7 @@ import dev.ftb.mods.ftbteams.api.property.StringProperty;
 import dev.ftb.mods.ftbteams.data.PartyTeam;
 import dev.ftb.mods.ftbteams.data.PlayerTeam;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -82,23 +83,28 @@ public final class TeamCategories {
         if (changed) write(into, A);
     }
 
-    private static void PlayerJoinedPartyTeamEvent(@Nullable Team prev, @Nullable Team current) {
-        if (prev instanceof PlayerTeam && current instanceof PartyTeam) {
-            mergeUnlockedInto(current, prev);
-        }
-    }
-
-    private static void PlayerLeftPartyTeamEvent(@Nullable Team prev, @Nullable Team current) {
-        if (prev instanceof PartyTeam && current instanceof PlayerTeam) {
-            mergeUnlockedInto(current, prev);
-        }
-    }
-
     public static void PlayerJoinedPartyTeamEvent(PlayerJoinedPartyTeamEvent e) {
-        PlayerJoinedPartyTeamEvent(e.getPreviousTeam(), e.getTeam());
+        Team prev = e.getPreviousTeam();
+        Team current = e.getTeam();
+        if (!(prev instanceof PlayerTeam && current instanceof PartyTeam)) {
+            return;
+        }
+        mergeUnlockedInto(current, prev);
+        for (ServerPlayer member : current.getOnlineMembers()) {
+            Net.sendCategoriesSnapshot(member);
+        }
     }
 
     public static void PlayerLeftPartyTeamEvent(PlayerLeftPartyTeamEvent e) {
-        PlayerLeftPartyTeamEvent(e.getTeam(), e.getPlayerTeam());
+        Team prev = e.getTeam();
+        Team current = e.getPlayerTeam();
+        if (!(prev instanceof PartyTeam && current instanceof PlayerTeam)) {
+            return;
+        }
+        mergeUnlockedInto(current, prev);
+        ServerPlayer leaving = e.getPlayer();
+        if (leaving != null) {
+            Net.sendCategoriesSnapshot(leaving);
+        }
     }
 }

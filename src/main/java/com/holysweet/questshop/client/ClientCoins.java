@@ -13,6 +13,11 @@ public final class ClientCoins {
         isTeam = team;
     }
 
+    public static void clear() {
+        BALANCE = 0;
+        isTeam = false;
+    }
+
     public static int get() { return BALANCE; }
 
     public static boolean isTeam() { return isTeam; }

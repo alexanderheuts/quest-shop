@@ -8,10 +8,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Collection;
+import java.util.List;
+
+@SuppressWarnings("unused") // Loaded reflectively by IntegrationBootstrap
 public final class FTBTeamsCategoriesProvider implements CategoriesProvider {
     @Override public @NotNull String id() { return "ftbteams"; }
 
     private static Team teamFor(ServerPlayer player) {
+        if (!FTBTeamsAPI.api().isManagerLoaded()) {
+            return null;
+        }
         return FTBTeamsAPI.api().getManager().getTeamForPlayer(player).orElse(null);
     }
 
@@ -26,5 +33,11 @@ public final class FTBTeamsCategoriesProvider implements CategoriesProvider {
         Team t = teamFor(player);
         if (t == null) return false;
         return TeamCategories.setSetting(t, categoryId, setting);
+    }
+
+    @Override
+    public Collection<ServerPlayer> affectedOnlinePlayers(ServerPlayer player) {
+        Team t = teamFor(player);
+        return (t == null) ? List.of(player) : t.getOnlineMembers();
     }
 }

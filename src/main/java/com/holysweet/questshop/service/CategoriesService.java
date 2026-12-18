@@ -34,15 +34,6 @@ public final class CategoriesService {
     // -------- Definitions --------
     public static Map<ResourceLocation, ShopCategory> categories() { return ShopCatalog.INSTANCE.categories(); }
 
-    public static List<ResourceLocation> categoryOrder() {
-        var map = categories();
-        return map.keySet().stream()
-                .sorted(Comparator
-                        .comparingInt((ResourceLocation id) -> map.get(id).order())
-                        .thenComparing(ResourceLocation::toString))
-                .toList();
-    }
-
     // -------- Effective state --------
     public static boolean isUnlocked(ServerPlayer player, ResourceLocation categoryId) {
         ShopCategory cat = categories().get(categoryId);
@@ -68,14 +59,13 @@ public final class CategoriesService {
     public static boolean setUnlocked(ServerPlayer player, ResourceLocation categoryId, boolean unlocked) {
         CategorySetting s = unlocked ? CategorySetting.UNLOCKED : CategorySetting.LOCKED;
         boolean changed = provider().setSetting(player, categoryId, s);
-        if (changed) Net.sendCategoriesSnapshot(player);
+        if (changed) broadcastChange(player);
         return changed;
     }
 
-    /** Clears to DEFAULT (uses datapack default again). */
-    public static boolean clear(ServerPlayer player, ResourceLocation categoryId) {
-        boolean changed = provider().setSetting(player, categoryId, CategorySetting.DEFAULT);
-        if (changed) Net.sendCategoriesSnapshot(player);
-        return changed;
+    private static void broadcastChange(ServerPlayer player) {
+        for (ServerPlayer target : provider().affectedOnlinePlayers(player)) {
+            Net.sendCategoriesSnapshot(target);
+        }
     }
 }

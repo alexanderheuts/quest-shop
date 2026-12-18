@@ -33,6 +33,8 @@ public class ClientInit {
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
-        ClientCoins.set(0, false);
+        ClientCoins.clear();
+        ClientShopData.clear();
+        ClientCategories.clear();
     }
 }

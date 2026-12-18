@@ -14,6 +14,10 @@ public final class ClientShopData {
         ENTRIES = List.copyOf(entries);
     }
 
+    public static void clear() {
+        ENTRIES = Collections.emptyList();
+    }
+
     public static List<ShopEntry> get() {
         return ENTRIES;
     }
