@@ -4,8 +4,8 @@ import com.holysweet.questshop.integrations.IntegrationBootstrap;
 import com.holysweet.questshop.item.ModItems;
 import com.holysweet.questshop.loot.LootConditions;
 import com.holysweet.questshop.loot.ModLootModifiers;
+import com.holysweet.questshop.registry.ModAttachments;
 import com.holysweet.questshop.registry.ModMenuTypes;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import org.slf4j.Logger;
@@ -36,6 +36,7 @@ public class QuestShop {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
 
+        ModAttachments.ATTACHMENT_TYPES.register(modEventBus);
         ModMenuTypes.MENU_TYPES.register(modEventBus);
         ModItems.register(modEventBus);
 
