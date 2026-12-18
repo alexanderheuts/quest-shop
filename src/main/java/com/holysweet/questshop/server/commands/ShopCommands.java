@@ -32,7 +32,7 @@ public final class ShopCommands {
 
     /** Reusable menu provider for the shop UI. */
     private static final SimpleMenuProvider SHOP_PROVIDER = new SimpleMenuProvider(
-            (windowId, inv, player) -> new ShopMenu(windowId, inv),
+            (windowId, inv, player) -> new ShopMenu(windowId),
             TITLE
     );
 

@@ -7,7 +7,6 @@ import com.holysweet.questshop.client.ClientFX;
 import com.holysweet.questshop.menu.ShopMenu;
 import com.holysweet.questshop.network.payload.BuyEntryPayload;
 import com.holysweet.questshop.network.payload.BuyResultPayload;
-import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -18,14 +17,11 @@ import net.minecraft.world.entity.player.Inventory;
 import com.holysweet.questshop.client.ClientShopData;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
-import org.slf4j.Logger;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class ShopMenuScreen extends AbstractContainerScreen<ShopMenu> {
-
-    public static final Logger LOGGER = LogUtils.getLogger();
 
     private static final int FOOTER_HEIGHT = 28;
     private static final int HEADER_HEIGHT = 24;
@@ -158,7 +154,6 @@ public class ShopMenuScreen extends AbstractContainerScreen<ShopMenu> {
         switch (code) {
             case INVALID_ENTRY -> ClientFX.purchaseError(Component.translatable("questshop.buy.invalid"));
             case NOT_ENOUGH_COINS -> ClientFX.purchaseError(Component.translatable("questshop.buy.no_coins"));
-            case NO_INVENTORY_SPACE -> ClientFX.purchaseError(Component.translatable("questshop.buy.no_space"));
             case LOCKED_CATEGORY -> ClientFX.purchaseError(Component.translatable("questshop.buy.locked"));
             case OK -> { /* handled by onPurchaseOk(...) */ }
         }

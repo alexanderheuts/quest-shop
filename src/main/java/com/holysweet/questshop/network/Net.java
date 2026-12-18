@@ -36,7 +36,7 @@ public final class Net {
 
     @SubscribeEvent
     public static void register(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar reg = event.registrar(QuestShop.MODID).versioned("3");
+        final PayloadRegistrar reg = event.registrar(QuestShop.MODID).versioned("4");
 
         // C2S: balance request
         reg.playToServer(RequestCoinsBalancePayload.TYPE, RequestCoinsBalancePayload.CODEC, (payload, ctx) -> {
@@ -156,26 +156,32 @@ public final class Net {
             return;
         }
 
-        // 5) Try to give items
-        // Give all items: fill inventory first, then drop any leftover
-        ItemStack stack = new ItemStack(item.get(), Math.max(1, p.amount()));
-        giveOrDrop(sp, stack);
-
-        // 6) Deduct coins and sync
+        // 5) Deduct coins and sync
         int coinDelta = Math.clamp(-(long) p.cost(), Integer.MIN_VALUE, Integer.MAX_VALUE);
         CoinsService.add(level, sp, coinDelta);    // auto-sync via CoinsService
+
+        // 6) Give all items: split into legal stack sizes, fill inventory first, then drop any leftover
+        int totalAmount = Math.max(1, p.amount());
+        giveOrDrop(sp, item.get(), totalAmount);
+
         PacketDistributor.sendToPlayer(sp,
-                new BuyOkToastPayload(p.itemId(), Math.max(1, p.amount()), p.cost()));
+                new BuyOkToastPayload(p.itemId(), totalAmount, p.cost()));
         Net.sendBuyResult(sp, BuyResultPayload.Code.OK);
     }
 
-    private static void giveOrDrop(ServerPlayer sp, ItemStack toGive) {
-        // Try to insert as much as possible; 'left' becomes the remainder
-        ItemStack left = toGive.copy();
-        boolean fullyAdded = sp.getInventory().add(left);
-        if (!fullyAdded && !left.isEmpty()) {
-            // Drop the exact leftover on the ground (not random scatter)
-            sp.drop(left, false);
+    private static void giveOrDrop(ServerPlayer sp, Item item, int totalAmount) {
+        int maxStackSize = Math.max(1, new ItemStack(item, 1).getMaxStackSize());
+        int remaining = totalAmount;
+        while (remaining > 0) {
+            int batch = Math.min(remaining, maxStackSize);
+            ItemStack stack = new ItemStack(item, batch);
+            // Try to insert as much as possible; 'stack' becomes the remainder
+            boolean fullyAdded = sp.getInventory().add(stack);
+            if (!fullyAdded && !stack.isEmpty()) {
+                // Drop the exact leftover on the ground (not random scatter)
+                sp.drop(stack, false);
+            }
+            remaining -= batch;
         }
     }
 }

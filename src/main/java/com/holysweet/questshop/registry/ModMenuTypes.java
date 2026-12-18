@@ -18,5 +18,5 @@ public final class ModMenuTypes {
     // Your shop MenuType
     public static final DeferredHolder<MenuType<?>, MenuType<ShopMenu>> SHOP_MENU =
             MENU_TYPES.register("shop",
-                    () -> new MenuType<>(ShopMenu::new, FeatureFlags.VANILLA_SET));
+                    () -> new MenuType<>((windowId, playerInv) -> new ShopMenu(windowId), FeatureFlags.VANILLA_SET));
 }

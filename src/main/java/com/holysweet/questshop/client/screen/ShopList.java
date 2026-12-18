@@ -132,7 +132,7 @@ public class ShopList extends ObjectSelectionList<BaseShopListEntry> {
                 && mouseY >= this.getY() && mouseY < this.getBottom()) {
             // Use the same row positions as renderItem, including its custom scroll offset.
             int row = Mth.floor((mouseY - this.getY() + Mth.floor(this.getScrollAmount())) / this.itemHeight);
-            if (row < this.children().size() && this.children().get(row) instanceof CategoryHeaderEntry header) {
+            if (row >= 0 && row < this.children().size() && this.children().get(row) instanceof CategoryHeaderEntry header) {
                 header.toggle();
                 return true;
             }

@@ -13,6 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -39,10 +40,16 @@ public class CoinItem extends Item {
             return InteractionResultHolder.consume(itemInHand);
         }
 
+        if (!(level instanceof ServerLevel serverLevel)
+                || !(player instanceof ServerPlayer serverPlayer)
+                || player instanceof FakePlayer) {
+            return InteractionResultHolder.pass(itemInHand);
+        }
+
         int amountConsumed = player.isShiftKeyDown() ? itemInHand.getCount() : 1;
         itemInHand.shrink(amountConsumed);
 
-        CoinsService.add((ServerLevel) level, (ServerPlayer) player, amountConsumed);
+        CoinsService.add(serverLevel, serverPlayer, amountConsumed);
 
         if(!itemInHand.isEmpty())
             return InteractionResultHolder.success(itemInHand);

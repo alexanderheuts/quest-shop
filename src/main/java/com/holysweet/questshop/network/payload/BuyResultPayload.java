@@ -8,7 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
 public record BuyResultPayload(BuyResultPayload.Code code) implements CustomPacketPayload {
-    public enum Code { OK, INVALID_ENTRY, NOT_ENOUGH_COINS, NO_INVENTORY_SPACE, LOCKED_CATEGORY }
+    public enum Code { OK, INVALID_ENTRY, NOT_ENOUGH_COINS, LOCKED_CATEGORY }
 
     public static final Type<BuyResultPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(QuestShop.MODID, "buy_result"));
@@ -20,7 +20,7 @@ public record BuyResultPayload(BuyResultPayload.Code code) implements CustomPack
                 public @NotNull BuyResultPayload decode(final @NotNull FriendlyByteBuf buf) {
                     int i = buf.readVarInt();
                     Code[] values = Code.values();
-                    Code c = (i >= 0 && i < values.length) ? values[i] : Code.OK;
+                    Code c = (i >= 0 && i < values.length) ? values[i] : Code.INVALID_ENTRY;
                     return new BuyResultPayload(c);
                 }
 
