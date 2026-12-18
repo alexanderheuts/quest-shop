@@ -1,5 +1,6 @@
 package com.holysweet.questshop.integrations.ftbteams;
 
+import com.holysweet.questshop.api.coins.CoinsProvider;
 import dev.ftb.mods.ftbteams.api.event.PlayerJoinedPartyTeamEvent;
 import dev.ftb.mods.ftbteams.api.event.PlayerLeftPartyTeamEvent;
 import dev.ftb.mods.ftbteams.api.property.IntProperty;
@@ -16,7 +17,7 @@ public final class TeamCoins {
     );
 
     static int get(Team team) {
-        return team.getProperty(COINS);
+        return Math.max(0, team.getProperty(COINS));
     }
 
     static void set(Team team, int value) {
@@ -24,13 +25,13 @@ public final class TeamCoins {
     }
 
     static void add(Team team, int delta) {
-        set(team, get(team) + delta);
+        set(team, CoinsProvider.saturatingAdd(get(team), delta));
     }
 
     private static void PlayerLeftPartyTeamEvent(@Nullable Team prev, @Nullable Team current, boolean deleted) {
         // If the player leaves the team AND the team is deleted (last player), move the coins with.
         if (prev instanceof PartyTeam && current instanceof PlayerTeam && deleted) {
-            add(current, prev.getProperty(COINS));
+            add(current, get(prev));
             set(prev, 0);
             current.markDirty();
             prev.markDirty();
@@ -40,7 +41,7 @@ public final class TeamCoins {
     private static void PlayerJoinedPartyTeamEvent(@Nullable Team prev, @Nullable Team current) {
         // If the player joins a team, add their coins
         if (prev instanceof PlayerTeam && current instanceof PartyTeam) {
-            add(current, prev.getProperty(COINS));
+            add(current, get(prev));
             set(prev, 0);
             current.markDirty();
             prev.markDirty();

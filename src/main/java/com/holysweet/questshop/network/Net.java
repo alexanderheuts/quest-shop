@@ -162,7 +162,8 @@ public final class Net {
         giveOrDrop(sp, stack);
 
         // 6) Deduct coins and sync
-        CoinsService.add(level, sp, -p.cost());    // auto-sync via CoinsService
+        int coinDelta = Math.clamp(-(long) p.cost(), Integer.MIN_VALUE, Integer.MAX_VALUE);
+        CoinsService.add(level, sp, coinDelta);    // auto-sync via CoinsService
         PacketDistributor.sendToPlayer(sp,
                 new BuyOkToastPayload(p.itemId(), Math.max(1, p.amount()), p.cost()));
         Net.sendBuyResult(sp, BuyResultPayload.Code.OK);
