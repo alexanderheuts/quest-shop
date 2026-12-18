@@ -1,6 +1,7 @@
 package com.holysweet.questshop.integrations.ftbquests.reward;
 
-import com.holysweet.questshop.integrations.ftbteams.TeamCoins;
+import com.holysweet.questshop.service.CoinsService;
+import com.mojang.logging.LogUtils;
 import dev.ftb.mods.ftblibrary.config.ConfigGroup;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
@@ -8,18 +9,16 @@ import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.quest.reward.Reward;
 import dev.ftb.mods.ftbquests.quest.reward.RewardType;
 import dev.ftb.mods.ftbquests.quest.reward.RewardTypes;
-import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
-import dev.ftb.mods.ftbteams.api.Team;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-
-import java.util.Optional;
+import org.slf4j.Logger;
 
 public class CoinsReward extends Reward {
+    private static final Logger LOGGER = LogUtils.getLogger();
     private int amount = 10;
 
     public static final RewardType TYPE = RewardTypes.register(
@@ -60,14 +59,17 @@ public class CoinsReward extends Reward {
 
     // --- claim (server)
     @Override public boolean claim(ServerPlayer player, boolean notify) {
-        var api = FTBTeamsAPI.api();
-        if (!api.isManagerLoaded()) return false;
-        Optional<Team> teamOpt = api.getManager().getTeamForPlayer(player);
-        if (teamOpt.isEmpty()) return false;
-        if (amount > 0) {
-            TeamCoins.add(teamOpt.get(), amount);
+        try {
+            if (amount > 0) {
+                CoinsService.add(player.serverLevel(), player, amount);
+            } else {
+                CoinsService.handleFor(player);
+            }
+            return true;
+        } catch (IllegalStateException e) {
+            LOGGER.warn("Failed to claim coin reward for {}: {}", player.getGameProfile().getName(), e.getMessage());
+            return false;
         }
-        return true;
     }
 
     // --- client-facing labels/icons (called client-side by FTBQ)

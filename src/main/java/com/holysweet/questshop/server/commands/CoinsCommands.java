@@ -1,17 +1,13 @@
 package com.holysweet.questshop.server.commands;
 
-import com.holysweet.questshop.integrations.ftbteams.TeamCoins;
+import com.holysweet.questshop.service.CoinsService;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
-import dev.ftb.mods.ftbteams.api.Team;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-
-import java.util.Optional;
 
 
 public final class CoinsCommands {
@@ -28,8 +24,7 @@ public final class CoinsCommands {
                         src.sendFailure(Component.translatable("command.questshop.player_only"));
                         return 0;
                     }
-                    showCoins(src, self);
-                    return 1;
+                    return showCoins(src, self);
                 })
                 // /hqs coins get [player]
                 .then(Commands.literal("get")
@@ -39,16 +34,14 @@ public final class CoinsCommands {
                                 src.sendFailure(Component.translatable("command.questshop.player_only"));
                                 return 0;
                             }
-                            showCoins(src, self);
-                            return 1;
+                            return showCoins(src, self);
                         })
                         .then(Commands.argument("player", EntityArgument.player())
                                 .requires(src -> src.hasPermission(2))
                                 .executes(c -> {
                                     var src = c.getSource();
                                     ServerPlayer target = EntityArgument.getPlayer(c, "player");
-                                    showCoins(src, target);
-                                    return 1;
+                                    return showCoins(src, target);
                                 })))
                 // /hqs coins add <player> <amount>
                 .then(Commands.literal("add")
@@ -85,28 +78,27 @@ public final class CoinsCommands {
                                         }))));
     }
 
-    private static void showCoins(CommandSourceStack src, ServerPlayer player) {
-        Optional<Team> opt = FTBTeamsAPI.api().getManager().getTeamForPlayer(player);
-        if (opt.isEmpty()) {
+    private static int showCoins(CommandSourceStack src, ServerPlayer player) {
+        int coins;
+        try {
+            coins = CoinsService.get(player.serverLevel(), player);
+        } catch (IllegalStateException e) {
             src.sendFailure(Component.translatable("command.questshop.no_team", player.getName()));
-            return;
+            return 0;
         }
-        Team team = opt.get();
-        int coins = TeamCoins.get(team);
         src.sendSuccess(() ->
                 Component.translatable("command.questshop.coins_show", player.getName(), coins), false);
+        return 1;
     }
 
     private static int addCoins(CommandSourceStack src, ServerPlayer target, int delta) {
-        Optional<Team> opt = FTBTeamsAPI.api().getManager().getTeamForPlayer(target);
-        if (opt.isEmpty()) {
+        int after;
+        try {
+            after = CoinsService.add(target.serverLevel(), target, delta);
+        } catch (IllegalStateException e) {
             src.sendFailure(Component.translatable("command.questshop.no_team", target.getName()));
             return 0;
         }
-        Team team = opt.get();
-        int before = TeamCoins.get(team);
-        int after = Math.max(0, before + delta);
-        TeamCoins.set(team, after);
 
         if (delta >= 0) {
             src.sendSuccess(() ->
@@ -119,15 +111,15 @@ public final class CoinsCommands {
     }
 
     private static int setCoins(CommandSourceStack src, ServerPlayer target, int value) {
-        Optional<Team> opt = FTBTeamsAPI.api().getManager().getTeamForPlayer(target);
-        if (opt.isEmpty()) {
+        int after;
+        try {
+            after = CoinsService.set(target.serverLevel(), target, value);
+        } catch (IllegalStateException e) {
             src.sendFailure(Component.translatable("command.questshop.no_team", target.getName()));
             return 0;
         }
-        Team team = opt.get();
-        TeamCoins.set(team, Math.max(0, value));
         src.sendSuccess(() ->
-                Component.translatable("command.questshop.coins_set", target.getName(), value), true);
+                Component.translatable("command.questshop.coins_set", target.getName(), after), true);
         return 1;
     }
 

@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 import java.util.UUID;
 
+@SuppressWarnings("unused") // Loaded reflectively by IntegrationBootstrap
 public final class FTBTeamsCoinsProvider implements CoinsProvider {
 
     @Override
@@ -63,13 +64,21 @@ public final class FTBTeamsCoinsProvider implements CoinsProvider {
         };
     }
 
+    private static void requireManagerLoaded() {
+        if (!FTBTeamsAPI.api().isManagerLoaded()) {
+            throw new IllegalStateException("FTB Teams: manager is not loaded");
+        }
+    }
+
     private static Team teamForPlayerOrThrow(ServerPlayer player) {
+        requireManagerLoaded();
         return FTBTeamsAPI.api().getManager().getTeamForPlayer(player)
                 .orElseThrow(() -> new IllegalStateException(
                         "FTB Teams: no team for online player " + player.getGameProfile().getName()));
     }
 
     private static Team teamByIdOrThrow(UUID id) {
+        requireManagerLoaded();
         return FTBTeamsAPI.api().getManager().getTeamByID(id)
                 .orElseThrow(() -> new IllegalStateException("FTB Teams: unknown team id " + id));
     }

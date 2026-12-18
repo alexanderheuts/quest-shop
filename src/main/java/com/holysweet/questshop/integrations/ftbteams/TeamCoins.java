@@ -15,15 +15,15 @@ public final class TeamCoins {
             ResourceLocation.fromNamespaceAndPath("questshop", "coins"), 0
     );
 
-    public static int get(Team team) {
+    static int get(Team team) {
         return team.getProperty(COINS);
     }
 
-    public static void set(Team team, int value) {
+    static void set(Team team, int value) {
         team.setProperty(COINS, Math.max(0, value));
     }
 
-    public static void add(Team team, int delta) {
+    static void add(Team team, int delta) {
         set(team, get(team) + delta);
     }
 

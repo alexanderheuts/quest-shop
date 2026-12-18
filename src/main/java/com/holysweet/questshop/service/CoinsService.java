@@ -39,21 +39,15 @@ public final class CoinsService {
     }
 
     public static int get(ServerLevel level, ServerPlayer player) {
-        return ACTIVE.get().get(level, handleFor(player));
+        return get(level, handleFor(player));
     }
 
     public static int set(ServerLevel level, ServerPlayer player, int value) {
-        AccountRef ref = handleFor(player);
-        int v = ACTIVE.get().set(level, ref, value);
-        broadcastChange(level, ref); // central sync
-        return v;
+        return set(level, handleFor(player), value);
     }
 
     public static int add(ServerLevel level, ServerPlayer player, int delta) {
-        AccountRef ref = handleFor(player);
-        int v = ACTIVE.get().add(level, ref, delta);
-        broadcastChange(level, ref); // central sync
-        return v;
+        return add(level, handleFor(player), delta);
     }
 
     // -------- Direct-handle operations (admin/advanced) --------
@@ -90,9 +84,13 @@ public final class CoinsService {
 
         if (changed instanceof AccountRef.Team teamRef) {
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
-                AccountRef current = ACTIVE.get().handleFor(sp);
-                if (current.equals(teamRef)) {
-                    Net.syncBalance(sp);
+                try {
+                    AccountRef current = ACTIVE.get().handleFor(sp);
+                    if (current.equals(teamRef)) {
+                        Net.syncBalance(sp);
+                    }
+                } catch (IllegalStateException e) {
+                    LOGGER.debug("Skipping balance sync for {}: {}", sp.getGameProfile().getName(), e.getMessage());
                 }
             }
         }
