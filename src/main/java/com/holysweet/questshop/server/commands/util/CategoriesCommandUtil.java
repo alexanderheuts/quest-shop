@@ -10,18 +10,18 @@ import net.minecraft.resources.ResourceLocation;
 public final class CategoriesCommandUtil {
     private CategoriesCommandUtil() {}
 
-    /** Tab-complete canonical ids only (what the server really uses). */
-    public static final SuggestionProvider<CommandSourceStack> CATEGORY_SUGGESTIONS = (ctx, b) -> {
-        ShopCatalog.INSTANCE.categories().keySet().stream()
-                .map(ResourceLocation::toString)
-                .forEach(b::suggest);
-        return b.buildFuture();
-    };
+    /** Tab-complete canonical ids (filtering by namespace or path). */
+    public static final SuggestionProvider<CommandSourceStack> CATEGORY_SUGGESTIONS = (ctx, b) ->
+            SharedSuggestionProvider.suggestResource(ShopCatalog.INSTANCE.categories().keySet(), b);
 
-    /** Coerce bare 'path' to 'questshop:path'. */
+    /** Coerce bare 'path' (parsed as 'minecraft:path') to 'questshop:path' unless an exact match exists. */
     public static ResourceLocation coerceToQS(ResourceLocation raw) {
-        return raw.getNamespace().isEmpty()
-                ? ResourceLocation.fromNamespaceAndPath(QuestShop.MODID, raw.getPath())
-                : raw;
+        if (ShopCatalog.INSTANCE.categories().containsKey(raw)) {
+            return raw;
+        }
+        if (ResourceLocation.DEFAULT_NAMESPACE.equals(raw.getNamespace())) {
+            return ResourceLocation.fromNamespaceAndPath(QuestShop.MODID, raw.getPath());
+        }
+        return raw;
     }
 }

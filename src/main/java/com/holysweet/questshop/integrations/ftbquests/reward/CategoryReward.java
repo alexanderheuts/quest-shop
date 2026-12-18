@@ -1,6 +1,7 @@
 package com.holysweet.questshop.integrations.ftbquests.reward;
 
 import com.holysweet.questshop.QuestShop;
+import com.holysweet.questshop.client.ClientCategories;
 import com.holysweet.questshop.data.ShopCatalog;
 import com.holysweet.questshop.service.CategoriesService;
 import dev.ftb.mods.ftblibrary.config.ConfigGroup;
@@ -91,8 +92,8 @@ public class CategoryReward extends Reward {
     public void fillConfigGroup(ConfigGroup group) {
         super.fillConfigGroup(group);
 
-        // Build the selectable options from currently loaded categories
-        Map<ResourceLocation, ?> cats = ShopCatalog.INSTANCE.categories();
+        // Build the selectable options from synced client categories
+        Map<ResourceLocation, ?> cats = ClientCategories.categories();
         List<ResourceLocation> options = new ArrayList<>(cats.keySet());
         options.sort(Comparator.comparing(ResourceLocation::toString));
 
