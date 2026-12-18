@@ -2,16 +2,15 @@ package com.holysweet.questshop.network;
 
 import com.holysweet.questshop.QuestShop;
 import com.holysweet.questshop.api.ShopEntry;
-import com.holysweet.questshop.client.ClientCategories;
-import com.holysweet.questshop.client.ClientCoins;
 import com.holysweet.questshop.data.ShopCatalog;
+import com.holysweet.questshop.network.client.ClientPayloadHandlers;
 import com.holysweet.questshop.network.payload.*;
 import com.holysweet.questshop.service.CategoriesService;
 import com.holysweet.questshop.service.CoinsService;
-import com.holysweet.questshop.client.ClientShopData;
-import net.minecraft.client.Minecraft;
-import com.holysweet.questshop.client.screen.ShopMenuScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -19,11 +18,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 @EventBusSubscriber(modid = QuestShop.MODID)
 public final class Net {
@@ -35,66 +38,54 @@ public final class Net {
     public static void register(final RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar reg = event.registrar(QuestShop.MODID).versioned("3");
 
-        reg.playToServer(RequestCoinsBalancePayload.TYPE, RequestCoinsBalancePayload.CODEC, (payload, ctx) ->
-                ctx.enqueueWork(() -> {
-                    if (ctx.player() instanceof ServerPlayer player) {
-                        syncBalance(player);
-                    }
-                })
-        );
+        // C2S: balance request
+        reg.playToServer(RequestCoinsBalancePayload.TYPE, RequestCoinsBalancePayload.CODEC, (payload, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer player) {
+                syncBalance(player);
+            }
+        });
 
         // S2C: balance cache (used by the UI)
-        reg.playToClient(CoinsBalancePayload.TYPE, CoinsBalancePayload.CODEC, (payload, ctx) ->
-                ctx.enqueueWork(() -> {
-                    ClientCoins.set(payload.balance(), payload.isTeam());
-                    if (Minecraft.getInstance().screen instanceof ShopMenuScreen s) {
-                        s.updateButtonState();
-                    }
-                })
-        );
+        registerClientbound(reg, CoinsBalancePayload.TYPE, CoinsBalancePayload.CODEC,
+                () -> ClientPayloadHandlers::handleCoinsBalance);
 
         // S2C: buy result feedback
-        reg.playToClient(BuyResultPayload.TYPE, BuyResultPayload.CODEC, (payload, ctx) ->
-                ctx.enqueueWork(() -> {
-                    if (Minecraft.getInstance().screen instanceof ShopMenuScreen s) {
-                        s.onPurchaseResult(payload.code());
-                    }
-                })
-        );
+        registerClientbound(reg, BuyResultPayload.TYPE, BuyResultPayload.CODEC,
+                () -> ClientPayloadHandlers::handleBuyResult);
 
         // S2C: Category data
-        reg.playToClient(CategoriesSnapshotPayload.TYPE, CategoriesSnapshotPayload.CODEC, (payload, ctx) ->
-                ctx.enqueueWork(() -> {
-                    ClientCategories.applySnapshot(payload.categories(), payload.unlocked());
-                    if (Minecraft.getInstance().screen instanceof ShopMenuScreen s) {
-                        s.refreshEntries();
-                    }
-                })
-        );
+        registerClientbound(reg, CategoriesSnapshotPayload.TYPE, CategoriesSnapshotPayload.CODEC,
+                () -> ClientPayloadHandlers::handleCategoriesSnapshot);
 
         // S2C: shop data
-        reg.playToClient(ShopDataPayload.TYPE, ShopDataPayload.CODEC, (payload, ctx) ->
-                ctx.enqueueWork(() -> {
-                    ClientShopData.set(payload.entries());
-                    if (Minecraft.getInstance().screen instanceof ShopMenuScreen s) {
-                        s.refreshEntries();
-                    }
-                })
-        );
+        registerClientbound(reg, ShopDataPayload.TYPE, ShopDataPayload.CODEC,
+                () -> ClientPayloadHandlers::handleShopData);
 
         // S2C: purchase OK
-        reg.playToClient(BuyOkToastPayload.TYPE, BuyOkToastPayload.CODEC, (payload, ctx) ->
-                ctx.enqueueWork(() -> {
-                    if (Minecraft.getInstance().screen instanceof ShopMenuScreen s) {
-                        s.onPurchaseOk(payload.itemId(), payload.amount(), payload.cost());
-                    }
-                })
-        );
+        registerClientbound(reg, BuyOkToastPayload.TYPE, BuyOkToastPayload.CODEC,
+                () -> ClientPayloadHandlers::handleBuyOkToast);
 
         // C2S: buy request
         reg.playToServer(BuyEntryPayload.TYPE, BuyEntryPayload.CODEC, (payload, ctx) ->
-                ctx.enqueueWork(() -> handleBuy(ctx.player(), payload))
+                handleBuy(ctx.player(), payload)
         );
+    }
+
+    private static <T extends CustomPacketPayload> void registerClientbound(
+            PayloadRegistrar reg,
+            CustomPacketPayload.Type<T> type,
+            StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+            Supplier<Consumer<T>> clientHandler
+    ) {
+        // Defer referencing ClientPayloadHandlers to the client dist so dedicated servers never load it.
+        IPayloadHandler<T> handler;
+        if (FMLEnvironment.dist.isClient()) {
+            Consumer<T> consumer = clientHandler.get();
+            handler = (payload, ctx) -> consumer.accept(payload);
+        } else {
+            handler = (payload, ctx) -> {};
+        }
+        reg.playToClient(type, codec, handler);
     }
 
     // ---------- public send helpers ----------
